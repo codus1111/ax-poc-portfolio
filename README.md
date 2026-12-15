@@ -54,7 +54,7 @@ http://localhost:8600/dashboard 에서 업무 시간 절감 추정, 사람 확�
 
 ### 처음 보는 질문 평가
 
-고칠 때 보지 않은 질문으로 다시 시험합니다. 질문과 기대하는 답은 사람이 먼저 써서 커밋하고(`data/blind_questions.txt`), 답변도 사람이 O/X로 채점합니다. 커밋하지 않은 변경이 있으면 실행되지 않습니다.
+고칠 때 보지 않은 질문으로 다시 시험합니다. 질문 20개와 기대하는 답은 규정 문서와 기능 설명만 받은 별도의 Claude가 직원 성격 7가지로 썼고(`data/blind_questions.txt`), 답을 보기 전에 커밋했습니다. 커밋하지 않은 변경이 있으면 실행되지 않습니다.
 
 ```powershell
 .\.venv\Scripts\python.exe scripts/blind_eval.py run v2     # 질문당 약 $0.03
