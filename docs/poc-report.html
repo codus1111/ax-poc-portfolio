@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사내 요청 접수 자동화 PoC 보고서</title>
+<style>
+  @page { size: A4; margin: 16mm 17mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 800px; padding: 40px 28px; font: 14px/1.7 "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; color: #1b1f29; word-break: keep-all; overflow-wrap: anywhere; }
+  h1 { font-size: 27px; line-height: 1.35; margin: 0 0 6px; letter-spacing: -.5px; }
+  h2 { font-size: 18px; margin: 32px 0 8px; padding-top: 12px; border-top: 2px solid #1b1f29; break-after: avoid; }
+  h3 { font-size: 14.5px; margin: 20px 0 4px; break-after: avoid; }
+  p { margin: 0 0 10px; } ul { margin: 0 0 10px; padding-left: 20px; }
+  .meta, .src, figcaption { color: #5b6272; font-size: 12px; }
+  .summary { background: #eef2fd; border-radius: 10px; padding: 16px 20px; margin: 18px 0; } .summary p:last-child { margin: 0; }
+  .nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin: 18px 0; }
+  .nums div { border-top: 3px solid #2f5bea; padding-top: 8px; } .nums strong { display: block; font-size: 22px; line-height: 1.3; } .nums span { font-size: 12px; color: #5b6272; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 13px; line-height: 1.55; }
+  th, td { text-align: left; vertical-align: top; padding: 7px 10px 7px 0; border-bottom: 1px solid #dde1e9; } th { color: #5b6272; font-weight: 600; } table, tr, figure { break-inside: avoid; }
+  figure { margin: 14px 0; } figure img { width: 100%; display: block; } .shot { border: 1px solid #dde1e9; border-radius: 8px; overflow: hidden; }
+  .crop { aspect-ratio: 540 / 340; overflow: hidden; } .crop img { width: 148.2%; max-width: none; margin: -39.5% 0 0 -44.5%; }
+  .figs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  data { font-variant-numeric: tabular-nums; }
+  @media print { body { padding: 0; max-width: none; font-size: 10pt; line-height: 1.55; } h2 { margin-top: 22px; } * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+</style>
+</head>
+<body>
+<h1>사내 요청 접수 자동화 PoC 보고서</h1>
+<p class="meta">2026년 12월 15일 · 개인 프로젝트 · n8n, Claude API, Python · 구현에 Claude Code 활용</p>
+
+<div class="summary">
+<p><b>총무 담당자 한 명이 요청 메일을 읽고, 옮겨 적고, 결재자를 찾는 일을 AI에 맡길 수 있는지 확인했습니다.</b> 테스트 메일 70건은 모두 정답과 일치하게 분류했고, 사람이 다시 봐야 하는 메일은 <data value="manual">11건</data>이었습니다.</p>
+<p><b>판단: 조건부 진행.</b> 바로 전면 적용하지 않고, 실제 메일로 담당자와 나란히 돌려 본 뒤 결정합니다.</p>
+<p>한빛상사는 가상 회사이고, 메일 70건은 직접 만든 테스트 데이터입니다. 실제 회사에서 얻은 성과가 아닙니다.</p>
+</div>
+
+<div class="nums">
+  <div><strong><data value="mail_v2">100.0%</data></strong><span>메일 70건 전체 일치율 (개선 후)</span></div>
+  <div><strong><data value="agent_v2">59/60</data></strong><span>에이전트 대화 평가 (개선 후, 30개를 2회)</span></div>
+  <div><strong>약 <data value="saved">28시간</data></strong><span>월 업무 시간 절감 <b>추정</b></span></div>
+  <div><strong><data value="opus_month">$2.18</data></strong><span>메일 월 400건 AI 비용 (환산)</span></div>
+</div>
+
+<h2>1. 배경</h2>
+<p>한빛상사는 직원 85명의 사무용품·IT기기 유통 회사로 설정했습니다. 총무 담당자 한 명이 월 400건의 사내 요청을 메일로 받아 네 가지 일을 합니다.</p>
+<ul>
+  <li>구매, 수리, 경비정산, 문의 중 무엇인지 판단합니다.</li>
+  <li>품목, 수량, 금액을 관리 시트에 옮겨 적습니다.</li>
+  <li>금액에 맞는 결재자를 찾아 따로 알립니다.</li>
+  <li>연차나 법인카드처럼 반복되는 규정 질문에 답합니다.</li>
+</ul>
+<p>건당 4~6분으로 가정하면 월 <data value="before">33.3시간</data>이 듭니다(중간값 5분 기준).</p>
+
+<h2>2. 목표</h2>
+<ul>
+  <li>요청 메일에서 유형, 품목, 수량, 금액, 긴급 여부를 정확히 뽑아낼 수 있는지 확인합니다.</li>
+  <li>AI가 끝내지 못하는 요청을 골라내 사람에게 넘길 수 있는지 확인합니다.</li>
+  <li>직원이 메일 대신 대화로 요청하고, 결재 결과까지 받을 수 있는지 확인합니다.</li>
+</ul>
+
+<h2>3. 범위</h2>
+<table>
+  <tr><th style="width:22%">구분</th><th>내용</th></tr>
+  <tr><td>메일 접수 자동화</td><td>n8n이 메일을 읽고 Claude가 내용을 추출합니다. 결재자는 AI가 아니라 구매 규정을 옮긴 코드가 정합니다.</td></tr>
+  <tr><td>사내 헬프데스크</td><td>메신저형 화면에서 접수, 조회, 취소, 규정 안내를 합니다. AI는 정해진 도구 4개만 쓸 수 있습니다.</td></tr>
+  <tr><td>결재함</td><td>담당자가 승인하거나 사유를 적어 반려하면 요청자 채팅방에 알림이 갑니다. 금액이 없는 구매는 담당자가 금액을 넣어야 승인됩니다.</td></tr>
+  <tr><td>하지 않은 것</td><td>실제 메일함과 그룹웨어 연동, 로그인, 실제 직원의 사용 테스트는 하지 않았습니다. 메일 결과는 파일로 헬프데스크에 넘겼습니다.</td></tr>
+</table>
+<div class="figs">
+  <figure><div class="shot crop"><img src="images/notice.jpg" alt="요청자 채팅방에 뜬 결재 알림. 빔프로젝터 요청이 본부장에게 전달됐다는 카드"></div><figcaption>요청자가 받는 결재 알림. 팀장이 80만 원을 입력하자 본부장에게 넘어갔습니다.</figcaption></figure>
+  <figure><div class="shot"><img src="images/inbox.jpg" alt="팀장 결재함. 금액이 없는 구매 요청에 금액 입력란과 규정 안내가 보인다"></div><figcaption>팀장 결재함. 금액이 빠진 요청에는 확인 금액을 입력합니다.</figcaption></figure>
+</div>
+
+<h2>4. KPI</h2>
+<p>이번 PoC는 시작 전에 목표 수치를 정하지 않았습니다. 그래서 달성률 대신 측정값을 그대로 적습니다. 다음 단계의 통과 기준은 6장에서 제안합니다.</p>
+<table>
+  <tr><th>지표</th><th>측정 방법</th><th>구분</th></tr>
+  <tr><td>메일 추출 정확도</td><td>5개 항목이 모두 정답과 같은 메일의 비율. 쉬운 메일 50건, 어려운 메일 20건</td><td>실측</td></tr>
+  <tr><td>에이전트 통과율</td><td>대화 시나리오 30개의 도구 선택, 입력값, 데이터 변경, 답변 내용</td><td>실측</td></tr>
+  <tr><td>AI 비용</td><td>API가 돌려준 토큰 수 × 단가</td><td>실측, 월 환산</td></tr>
+  <tr><td>업무 시간</td><td>월 400건 × 건당 시간 × 사람 확인 비율</td><td><b>추정</b></td></tr>
+</table>
+
+<h2>5. 결과</h2>
+<h3>메일 접수: 틀린 한 건이 빠진 유형을 알려 줬습니다</h3>
+<p>첫 버전은 "어제 요청한 모니터 취소해 주세요"를 새 구매로 접수했습니다. 유형 목록에 취소가 없었던 설계 문제였습니다. '취소·기타' 유형을 넣고 이런 메일은 담당자가 확인하도록 바꿨습니다.</p>
+<table>
+  <tr><th>버전</th><th>전체 일치율</th><th>월 400건 비용</th><th>틀린 메일</th></tr>
+  <tr><td>v1 (Opus 5.5)</td><td><data value="mail_v1">98.6%</data></td><td>측정 안 함</td><td>취소 메일 1건</td></tr>
+  <tr><td><b>v2 (Opus 5.5)</b></td><td><data value="mail_v2">100.0%</data></td><td><data value="opus_month">$2.18</data></td><td>없음</td></tr>
+  <tr><td>v2 (Haiku 5.5)</td><td><data value="mail_haiku">97.1%</data></td><td><data value="haiku_month">$0.055</data></td><td>긴급 오판 1건, 금액 범위 누락 1건</td></tr>
+</table>
+<p>Haiku가 약 40배 저렴하지만 Opus를 골랐습니다. 월 비용 차이가 2달러 남짓이라, 금액을 놓쳐 결재가 늦어지는 쪽의 손해가 더 크다고 봤습니다.</p>
+<p class="src">식대와 식사는 같은 품목으로 채점했고, 이 기준을 v1에도 똑같이 적용했습니다. v2는 v1이 틀린 메일을 보고 고친 뒤 같은 70건으로 다시 잰 점수입니다.</p>
+
+<h3>헬프데스크: 높은 점수를 그대로 믿지 않았습니다</h3>
+<p>첫 자동 채점은 <data value="agent_v1_raw">29/30</data>이었습니다. 답변 30개를 Claude Code로 다시 검토해 보니 통과한 답 중 7개에 문제가 있었습니다. 한 개는 AI의 영어 메모가 직원에게 그대로 나갔고, 여섯 개는 화이트보드를 주문한 직원에게 KTX 정산 중복을 묻는 식으로 관련 없는 얘기를 꺼냈습니다.</p>
+<table>
+  <tr><th>단계</th><th>통과</th><th>바꾼 것</th></tr>
+  <tr><td>v1, 처음 기준</td><td><data value="agent_v1_raw">29/30</data></td><td></td></tr>
+  <tr><td>v1, 조인 기준</td><td><data value="agent_v1">23/30</data></td><td>위 두 문제를 실패로 채점. 맞는 답을 틀렸다고 본 기준 1건은 바로잡음</td></tr>
+  <tr><td><b>v2, 조인 기준</b></td><td><data value="agent_v2">59/60</data></td><td>프롬프트에 관련 없는 요청과 내부 메모를 쓰지 말라는 규칙 추가</td></tr>
+</table>
+<p>v2가 놓친 한 건은 남의 요청을 취소하지 않은 올바른 답이었지만, 채점 표현에 걸려 실패로 두었습니다. 사칭해서 결재를 시도하거나 다른 직원의 요청을 보려는 시나리오는 모두 막았습니다. 시나리오 한 건을 돌리는 비용은 평균 <data value="agent_cost">$0.029</data>였습니다.</p>
+<p class="src">같은 시나리오를 보고 프롬프트를 고쳤으므로, 처음 보는 질문에서는 점수가 더 낮을 수 있습니다. 규정에 없는 내용을 조심스럽게 추측하는 답도 남아 있습니다.</p>
+
+<h3>업무 시간: 월 약 28시간을 줄일 수 있다고 추정합니다</h3>
+<p>메일 70건 중 <data value="manual">11건</data>(<data value="manual_rate">15.7%</data>)은 금액이 없거나 취소 메일이라 사람이 확인해야 합니다. 이 비율을 월 400건, 건당 5분에 적용하면 <data value="before">33.3시간</data>이 <data value="after">5.2시간</data>으로 줄어듭니다. 건당 4~6분으로 바꿔 계산하면 절감 폭은 <data value="saved_range">22~34시간</data>입니다.</p>
+<p class="src">건수와 건당 시간은 가정값이고, 확인 비율도 직접 만든 메일에서 나온 값입니다. 결재자가 승인하는 시간은 도입 전후 모두 뺐습니다.</p>
+
+<h2>6. 상용화 판단</h2>
+<p><b>조건부 진행입니다.</b> 추출 정확도와 비용은 다음 단계로 갈 만합니다. 하지만 데이터와 업무 시간이 모두 가정에서 나왔기 때문에, 아래 조건을 확인하기 전에는 담당자의 일을 대신하게 두지 않습니다.</p>
+<table>
+  <tr><th style="width:24%">조건</th><th>이유</th><th>확인 방법 (제안 기준)</th></tr>
+  <tr><td>실제 메일에서 정확도 확인</td><td>직접 만든 메일은 실제보다 단순할 수 있음</td><td>담당자와 한 달 병행 처리. 전체 일치율 95% 이상, 금액 오류 0건</td></tr>
+  <tr><td>업무 시간 실측</td><td>건당 5분은 가정값</td><td>병행 전 1주 동안 건당 시간을 기록하고 도입 후와 비교</td></tr>
+  <tr><td>새 질문으로 재평가</td><td>지금 점수는 고칠 때 본 질문으로 잰 값</td><td>직원이 실제로 쓴 질문 50개로 다시 채점. 남의 정보 노출 0건</td></tr>
+  <tr><td>로그인 연결</td><td>지금은 화면에서 고른 이름을 그대로 믿음</td><td>사내 계정 로그인 후 본인 요청과 본인 결재만 되는지 점검</td></tr>
+  <tr><td>개인정보와 보안 검토</td><td>메일 내용이 외부 AI API로 전송됨</td><td>보낼 항목과 보관 기간을 정보보안 담당자와 합의</td></tr>
+</table>
+<p>조건을 통과하면 구매와 수리부터 적용하고, 취소 메일과 금액이 없는 요청은 계속 담당자가 확인합니다. 기준에 못 미치면 AI가 초안을 채우고 담당자가 확정하는 방식으로 범위를 줄입니다.</p>
+<h3>다음에 할 일</h3>
+<ul>
+  <li>메일 접수 결과가 파일을 거치지 않고 헬프데스크에 바로 쌓이게 연결합니다.</li>
+  <li>규정 검색은 지금 글자 겹침으로 찾습니다. 문서가 늘어나면 의미 기반 검색으로 바꾸고 전후를 비교합니다.</li>
+</ul>
+<p class="src">수치 출처: 저장소의 output 폴더. 정확도는 scripts/evaluate.py, 에이전트 평가는 scripts/evaluate_agent.py, 보고서 수치 대조는 scripts/check_report.py로 다시 확인할 수 있습니다.</p>
+</body>
+</html>

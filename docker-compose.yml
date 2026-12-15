@@ -1,0 +1,18 @@
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n
+    ports:
+      - "127.0.0.1:5678:5678"  # 이 PC에서만 접속
+    environment:
+      - GENERIC_TIMEZONE=Asia/Seoul
+      - TZ=Asia/Seoul
+      - N8N_RESTRICT_FILE_ACCESS_TO=/data;/output  # 파일 노드가 접근할 수 있는 폴더
+    volumes:
+      - n8n_data:/home/node/.n8n   # 워크플로우·계정 저장
+      - ./data:/data:ro            # 테스트 데이터 읽기 전용
+      - ./output:/output           # 처리 결과
+      - ./workflows:/workflows:ro  # 가져오기용 워크플로우 JSON
+    restart: unless-stopped
+
+volumes:
+  n8n_data:

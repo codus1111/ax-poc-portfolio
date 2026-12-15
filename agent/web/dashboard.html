@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>효과 지표 · 한빛상사 사내 헬프데스크</title>
+<style>
+  :root { --brand: #2f5bea; --ink: #1b1f29; --ink-2: #5b6272; --line: #e4e7ee; --muted: #a3abbb; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; font-size: 14px; color: var(--ink); background: #eef1f6; line-height: 1.5; word-break: keep-all; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 20px 48px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
+  h1 { font-size: 22px; margin: 0; } h2 { font-size: 15px; margin: 0 0 12px; }
+  a { color: #2147c8; font-weight: 600; text-decoration: none; }
+  section { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin-bottom: 14px; }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; } .two section { margin: 0; }
+  .hero b { font-size: 34px; letter-spacing: -.5px; } .hero p { margin: 2px 0 14px; color: var(--ink-2); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 18px; margin-bottom: 0; }
+  .tiles.wide { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .tile span, .tile small { display: block; color: var(--ink-2); font-size: 12px; } .tile b { font-size: 22px; }
+  .bar { display: grid; grid-template-columns: 92px 1fr 72px; align-items: center; gap: 10px; padding: 5px 0; }
+  .bar .track { border-left: 1px solid #c9cfda; } .bar i { display: block; height: 16px; background: var(--brand); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .bar i.base { background: var(--muted); } .bar:hover i { opacity: .8; } .bar .v { text-align: right; font-variant-numeric: tabular-nums; }
+  .note { color: var(--ink-2); font-size: 12px; margin: 12px 0 0; }
+  #error { padding: 40px; text-align: center; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>효과 지표</h1><a href="/">채팅으로 돌아가기</a></header>
+  <div id="view"><p id="error">불러오는 중이에요</p></div>
+</main>
+<script>
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const hours = (n) => `${n.toFixed(1)}시간`;
+const usd = (n) => n == null ? "기록 없음" : `$${n.toFixed(4)}`;
+const dur = (min) => min == null ? "기록 없음" : min < 1 ? "1분 미만" : min < 60 ? `${Math.round(min)}분` : `${(min / 60).toFixed(1)}시간`;
+const tile = (name, value, sub = "") => `<div class="tile"><span>${name}</span><b>${value}</b><small>${sub}</small></div>`;
+const bar = (name, value, max, label, cls = "") => `<div class="bar" title="${esc(name)}: ${label}"><span>${esc(name)}</span><div class="track"><i class="${cls}" style="width:${max ? value / max * 100 : 0}%"></i></div><span class="v">${label}</span></div>`;
+const bars = (data) => { const max = Math.max(...Object.values(data)); return Object.entries(data).map(([k, v]) => bar(k, v, max, `${v}건`)).join(""); };
+
+fetch("/api/metrics").then((r) => { if (!r.ok) throw 0; return r.json(); }).then((m) => {
+  const pct = (m.manual_rate * 100).toFixed(1);
+  document.querySelector("#view").innerHTML = `
+  <section class="hero">
+    <h2>접수·분류 업무 시간 (월, 추정)</h2>
+    <b>${hours(m.hours_before - m.hours_after)} 절감</b>
+    <p>월 ${hours(m.hours_before)}에서 ${hours(m.hours_after)}으로 줄어드는 것으로 추정해요</p>
+    ${bar("도입 전", m.hours_before, m.hours_before, hours(m.hours_before), "base")}
+    ${bar("도입 후", m.hours_after, m.hours_before, hours(m.hours_after))}
+    <p class="note">계산: 월 ${m.monthly}건 × 건당 ${m.minutes}분 × 사람 확인 비율 ${pct}%. 건수와 시간은 가상 회사의 가정값이고, 비율은 지금 쌓인 ${m.total}건에서 계산했어요. 결재자가 승인하는 시간은 도입 전후 모두 뺐어요.</p>
+  </section>
+  <section class="tiles wide">
+    ${tile("누적 요청", `${m.total}건`, Object.entries(m.by_channel).map(([k, v]) => `${esc(k)} ${v}`).join(" · "))}
+    ${tile("사람 확인 필요", `${pct}%`, `${m.manual}건 · 금액 미정, 취소 메일`)}
+    ${tile("규정 확인 안내", `${m.warned}건`, "금액 누락, IT 장비, 식대 초과")}
+    ${tile("채팅 응답 시간", m.chat_seconds == null ? "기록 없음" : `${m.chat_seconds.toFixed(1)}초`, `중앙값 · 대화 ${m.chats}회`)}
+    ${tile("메일 1건 AI 비용", usd(m.mail_cost), "n8n 자동 분류")}
+    ${tile("채팅 1회 AI 비용", usd(m.chat_cost), "메시지 하나 기준 평균")}
+  </section>
+  <div class="two" style="margin:14px 0">
+    <section><h2>유형별 요청</h2>${bars(m.by_type)}</section>
+    <section><h2>현재 상태</h2>${bars(m.by_status)}</section>
+  </div>
+  <section class="tiles">
+    ${tile("처리 대기", `${m.pending}건`)}
+    ${tile("승인·처리 완료", `${m.approved}건`)}
+    ${tile("반려", `${m.rejected}건`)}
+    ${tile("윗선으로 전달", `${m.escalated}건`, "금액 확인 뒤 한도 초과")}
+    ${tile("결재까지 걸린 시간", dur(m.decision_minutes), "중앙값 · 채팅 접수 건만")}
+  </section>`;
+}).catch(() => { document.querySelector("#error").textContent = "지표를 불러오지 못했어요. 서버가 켜져 있는지 확인해 주세요."; });
+</script>
+</body>
+</html>

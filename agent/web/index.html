@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사내 헬프데스크 · 한빛상사</title>
+<style>
+  :root {
+    --brand: #2f5bea;
+    --brand-dark: #2147c8;
+    --brand-soft: #e8eefe;
+    --ink: #1b1f29;
+    --ink-2: #5b6272;
+    --ink-3: #8a91a0;
+    --line: #e4e7ee;
+    --room: #eef1f6;
+    --white: #fff;
+    --amber: #b45309; --amber-bg: #fef3c7;
+    --blue: #1d4ed8; --blue-bg: #dbeafe;
+    --violet: #6d28d9; --violet-bg: #ede9fe;
+    --red: #b91c1c; --red-bg: #fee2e2;
+    --gray: #4b5563; --gray-bg: #eceff3;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    color: var(--ink); background: #dfe3ea; font-size: 14px; -webkit-font-smoothing: antialiased;
+  }
+  button, select, textarea { font: inherit; color: inherit; }
+  .app { display: flex; height: 100vh; max-width: 1180px; margin: 0 auto; background: var(--white); box-shadow: 0 0 40px rgba(20, 30, 60, .08); }
+
+  /* ---------- 왼쪽: 채팅 목록 ---------- */
+  .side { width: 300px; flex: none; border-right: 1px solid var(--line); display: flex; flex-direction: column; background: var(--white); }
+  .side-top { padding: 18px 18px 12px; display: flex; align-items: center; justify-content: space-between; }
+  .side-top h1 { font-size: 20px; margin: 0; letter-spacing: -.3px; }
+  .company { font-size: 12px; color: var(--ink-3); }
+  .profile { margin: 0 12px 10px; padding: 10px; border-radius: 12px; background: #f6f7fa; display: flex; align-items: center; gap: 10px; border: 0; width: calc(100% - 24px); text-align: left; cursor: pointer; }
+  .profile:hover { background: #eef0f5; }
+  .profile .who-name { font-weight: 600; }
+  .profile .dept { font-size: 12px; color: var(--ink-3); }
+  .profile .switch { margin-left: auto; font-size: 12px; color: var(--brand-dark); }
+
+  /* 계정 전환 메뉴 */
+  .who { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--white); border-radius: 999px; padding: 3px 10px 3px 3px; cursor: pointer; font-size: 13px; }
+  .who:hover { background: #f6f7fa; }
+  .avatar.xs { width: 26px; height: 26px; font-size: 11px; }
+  .menu { position: fixed; z-index: 30; width: 240px; background: var(--white); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 32px rgba(20, 30, 60, .16); padding: 6px; max-height: calc(100vh - 80px); overflow-y: auto; }
+  .menu-title { font-size: 11px; color: var(--ink-3); padding: 6px 10px 4px; }
+  .menu button { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; padding: 8px 10px; border-radius: 10px; cursor: pointer; text-align: left; }
+  .menu button:hover { background: #f6f7fa; }
+  .menu button[aria-current="true"] { background: var(--brand-soft); }
+  .menu .dept { font-size: 12px; color: var(--ink-3); }
+  .menu .check { margin-left: auto; color: var(--brand); font-weight: 700; }
+  .narrow-only { display: none; }
+  .avatar { width: 40px; height: 40px; border-radius: 15px; flex: none; display: grid; place-items: center; font-weight: 700; font-size: 14px; color: var(--white); }
+  .avatar.person { background: #7b8496; border-radius: 50%; }
+  .avatar.desk { background: var(--brand); }
+  .avatar.sm { width: 34px; height: 34px; border-radius: 13px; font-size: 12px; }
+  .room-item { display: flex; gap: 12px; align-items: center; padding: 12px 18px; background: var(--brand-soft); border-left: 3px solid var(--brand); cursor: default; }
+  .room-item .meta { flex: 1; min-width: 0; }
+  .room-item .name { font-weight: 700; display: flex; justify-content: space-between; }
+  .room-item .name time { font-weight: 400; font-size: 11px; color: var(--ink-3); }
+  .room-item .preview { color: var(--ink-2); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  .section-title { padding: 18px 18px 8px; font-size: 12px; font-weight: 700; color: var(--ink-3); display: flex; justify-content: space-between; }
+  .reqs { flex: 1; overflow-y: auto; padding: 0 10px 14px; }
+  .req { padding: 10px 8px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .req:hover { background: #f6f7fa; }
+  .req .what { min-width: 0; }
+  .req .id { font-size: 11px; color: var(--ink-3); }
+  .req .item { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .req.new { animation: flash 1.6s ease-out; }
+  @keyframes flash { from { background: var(--brand-soft); } to { background: transparent; } }
+
+  .badge { flex: none; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+  .s-결재대기 { color: var(--amber); background: var(--amber-bg); }
+  .s-처리중 { color: var(--blue); background: var(--blue-bg); }
+  .s-정산대기 { color: var(--violet); background: var(--violet-bg); }
+  .s-수동확인 { color: var(--red); background: var(--red-bg); }
+  .s-승인됨, .s-정산완료, .s-처리완료 { color: #166534; background: #dcfce7; }
+  .s-반려됨 { color: var(--red); background: var(--red-bg); }
+  .s-답변완료, .s-취소됨, .s-기타 { color: var(--gray); background: var(--gray-bg); }
+
+  /* ---------- 오른쪽: 대화방 ---------- */
+  .room { flex: 1; display: flex; flex-direction: column; min-width: 0; background: var(--room); }
+  .room-head { height: 64px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 20px; background: rgba(255,255,255,.92); border-bottom: 1px solid var(--line); }
+  .room-head .title { font-weight: 700; font-size: 16px; }
+  .room-head .sub { font-size: 12px; color: var(--ink-3); display: flex; align-items: center; gap: 6px; }
+  .dot-online { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; }
+  .room-head .spacer { flex: 1; }
+  .ghost { border: 1px solid var(--line); background: var(--white); border-radius: 999px; padding: 6px 12px; font-size: 12px; color: var(--ink-2); cursor: pointer; }
+  .ghost:hover { background: #f6f7fa; }
+
+  .msgs { flex: 1; overflow-y: auto; padding: 18px 20px 8px; scroll-behavior: smooth; }
+  .day { text-align: center; margin: 4px 0 16px; }
+  .day span { font-size: 12px; color: var(--ink-2); background: rgba(255,255,255,.7); padding: 4px 12px; border-radius: 999px; }
+
+  .row { display: flex; gap: 8px; margin-bottom: 12px; align-items: flex-start; }
+  .row.me { justify-content: flex-end; }
+  .row .stack { max-width: min(560px, 74%); display: flex; flex-direction: column; gap: 6px; }
+  .row.me .stack { align-items: flex-end; }
+  .sender { font-size: 12px; color: var(--ink-2); margin: 2px 0 0 2px; }
+  .line { display: flex; align-items: flex-end; gap: 6px; }
+  .row.me .line { flex-direction: row-reverse; }
+  .bubble { padding: 10px 14px; border-radius: var(--radius); line-height: 1.55; word-break: keep-all; overflow-wrap: anywhere; }
+  .row.bot .bubble { background: var(--white); border-top-left-radius: 6px; }
+  .row.me .bubble { background: var(--brand); color: var(--white); border-top-right-radius: 6px; white-space: pre-wrap; }
+  .bubble ul { margin: 6px 0; padding-left: 18px; }
+  .bubble p { margin: 0 0 6px; } .bubble p:last-child { margin: 0; }
+  .time { font-size: 11px; color: var(--ink-3); flex: none; margin-bottom: 2px; }
+
+  .typing { display: inline-flex; gap: 4px; padding: 14px 16px; }
+  .typing i { width: 7px; height: 7px; border-radius: 50%; background: #b8bfcc; animation: bounce 1.2s infinite; }
+  .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+  @keyframes bounce { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-5px); } }
+
+  /* 접수 카드 */
+  .card { background: var(--white); border-radius: 14px; overflow: hidden; width: 300px; max-width: 100%; border: 1px solid var(--line); }
+  .card-head { padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); }
+  .card-head b { font-size: 13px; }
+  .card-head .id { font-size: 12px; color: var(--ink-3); }
+  .card-body { padding: 10px 14px 12px; }
+  .kv { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 13px; }
+  .kv span:first-child { color: var(--ink-3); flex: none; }
+  .kv span:last-child { text-align: right; }
+  .warn { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--amber-bg); color: #7c4a03; font-size: 12px; line-height: 1.5; }
+  .card.cancel .card-head b { color: var(--gray); }
+  .list-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 13px; }
+  .list-row:last-child { border-bottom: 0; }
+  .list-row .id { font-size: 11px; color: var(--ink-3); margin-right: 6px; }
+  .more { font-size: 12px; color: var(--ink-3); padding-top: 4px; }
+
+  /* 규정 출처 */
+  .sources { display: flex; flex-wrap: wrap; gap: 6px; }
+  .source { border: 1px solid #cdd8fb; background: var(--white); color: var(--brand-dark); border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+  .source[aria-expanded="true"] { background: var(--brand-soft); }
+  .source-text { background: var(--white); border-radius: 12px; padding: 10px 12px; font-size: 12px; color: var(--ink-2); line-height: 1.6; border: 1px solid var(--line); max-width: 420px; }
+
+  /* 처리 과정 */
+  .trace-btn { border: 0; background: none; color: var(--ink-3); font-size: 11px; cursor: pointer; padding: 0 2px; text-align: left; }
+  .trace-btn:hover { color: var(--ink-2); text-decoration: underline; }
+  .trace { background: #f7f8fb; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; font-size: 11px; color: var(--ink-2); max-width: 420px; }
+  .trace div + div { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--line); }
+  .trace code { font-family: ui-monospace, Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
+
+  /* 결재함 */
+  .todo { background: var(--white); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin: 0 auto 12px; max-width: 640px; }
+  .todo-top { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-2); }
+  .todo-top .badge { margin-left: auto; }
+  .todo h3 { margin: 6px 0 2px; font-size: 16px; display: flex; justify-content: space-between; gap: 12px; }
+  .todo p { margin: 0; color: var(--ink-2); line-height: 1.5; }
+  .todo .urgent { color: var(--red); font-weight: 700; }
+  .todo form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .todo input { flex: 1 1 180px; min-width: 0; font: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; }
+  .todo button { border-radius: 10px; padding: 9px 16px; cursor: pointer; border: 1px solid var(--line); background: var(--white); }
+  .todo button.ok { background: var(--brand); border-color: var(--brand); color: var(--white); font-weight: 600; }
+  .todo button:disabled { opacity: .5; cursor: default; }
+  .todo .err { flex-basis: 100%; color: var(--red); font-size: 13px; }
+  .todo.done { padding: 10px 16px; color: var(--ink-2); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .empty { text-align: center; color: var(--ink-2); padding: 60px 0; }
+  .dash-link { display: block; margin: 8px 12px 14px; padding: 10px; border-radius: 12px; background: #f6f7fa; text-align: center; color: var(--brand-dark); text-decoration: none; font-weight: 600; }
+  a.ghost { text-decoration: none; }
+  [hidden] { display: none !important; }
+
+  /* 입력 */
+  .chips { display: flex; gap: 6px; padding: 8px 20px 0; overflow-x: auto; scrollbar-width: none; }
+  .chip { flex: none; border: 1px solid #cdd8fb; background: var(--white); color: var(--brand-dark); border-radius: 999px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
+  .chip:hover { background: var(--brand-soft); }
+  .composer { display: flex; gap: 8px; align-items: flex-end; padding: 10px 16px 16px; }
+  .composer textarea { flex: 1; resize: none; overflow-y: hidden; border: 1px solid var(--line); background: var(--white); border-radius: 22px; padding: 11px 16px; max-height: 120px; line-height: 1.45; outline: none; }
+  .composer textarea:focus { border-color: #9db2f5; }
+  .send { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--brand); color: var(--white); display: grid; place-items: center; cursor: pointer; flex: none; }
+  .send:disabled { background: #b9c6ef; cursor: default; }
+  .send svg { width: 20px; height: 20px; }
+
+  @media (max-width: 760px) {
+    .side { display: none; }
+    body.show-side .side { display: flex; position: fixed; inset: 0 auto 0 0; z-index: 20; box-shadow: 8px 0 32px rgba(20, 30, 60, .2); }
+    .narrow-only { display: inline-block; }
+    .room-head { padding: 0 12px; gap: 8px; }
+    .room-head .sub { display: none; }
+    .ghost, .who, .room-head .title { white-space: nowrap; }
+    .msgs { padding: 14px 12px 6px; }
+    .row .stack { max-width: 82%; }
+    .todo input { flex-basis: 100%; }
+    .todo button { flex: 1; }
+  }
+  @media (max-width: 480px) {
+    .room-head .avatar.desk, #whoName { display: none; }
+    .ghost { padding: 6px 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="side-top">
+      <h1>채팅</h1>
+      <span class="company">한빛상사</span>
+    </div>
+    <button class="profile" id="profileBtn" aria-haspopup="menu">
+      <span class="avatar person" id="meAvatar"></span>
+      <span><span class="who-name" id="meName"></span><br><span class="dept" id="meDept"></span></span>
+      <span class="switch">계정 전환</span>
+    </button>
+    <div class="room-item">
+      <div class="avatar desk">HD</div>
+      <div class="meta">
+        <div class="name">사내 헬프데스크 <time id="lastTime"></time></div>
+        <div class="preview" id="lastPreview">무엇이든 편하게 말씀하세요</div>
+      </div>
+    </div>
+    <div class="section-title"><span>내 요청</span><span id="reqCount"></span></div>
+    <div class="reqs" id="reqList"></div>
+    <a class="dash-link" href="/dashboard">효과 지표 보기</a>
+  </aside>
+
+  <main class="room">
+    <header class="room-head">
+      <div class="avatar desk sm">HD</div>
+      <div>
+        <div class="title" id="roomTitle">사내 헬프데스크</div>
+        <div class="sub"><span class="dot-online"></span><span id="roomSub"></span></div>
+      </div>
+      <div class="spacer"></div>
+      <button class="ghost narrow-only" id="reqBtn">내 요청</button>
+      <a class="ghost" id="dashBtn" href="/dashboard">효과 지표</a>
+      <button class="ghost" id="resetBtn">새 대화</button>
+      <button class="who" id="whoBtn" aria-haspopup="menu" aria-label="계정 전환">
+        <span class="avatar person xs" id="whoAvatar"></span><span id="whoName"></span> ▾
+      </button>
+    </header>
+    <div class="menu" id="userMenu" role="menu" hidden></div>
+    <section class="msgs" id="msgs" aria-live="polite"></section>
+    <div class="chips" id="chips"></div>
+    <form class="composer" id="composer">
+      <textarea id="input" rows="1" placeholder="메시지를 입력하세요" aria-label="메시지"></textarea>
+      <button class="send" id="sendBtn" type="submit" aria-label="보내기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+      </button>
+    </form>
+  </main>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const msgs = $("#msgs"), input = $("#input"), sendBtn = $("#sendBtn");
+const CHIPS = ["모니터 2대 사주세요, 60만원 정도예요", "내 요청 어떻게 됐어?", "못 쓴 연차 이월돼요?", "고객 3명이랑 저녁 21만원 썼어요 정산해주세요"];
+const TOOL_NAMES = { submit_request: "요청 접수", list_my_requests: "요청 조회", cancel_request: "요청 취소", search_policy: "규정 검색" };
+let user = null, role = null, busy = false;
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const won = (n) => (n === "" || n == null) ? "-" : Number(n).toLocaleString("ko-KR") + "원";
+const now = () => new Date().toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
+const statusClass = (s) => "s-" + String(s || "기타").replace(/\s/g, "");
+const badge = (s) => `<span class="badge ${statusClass(s)}">${esc(s)}</span>`;
+const el = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+
+// 모델 답변은 텍스트로 이스케이프한 뒤 **굵게**, '- ' 목록, 줄바꿈만 허용한다
+function render(text) {
+  const out = []; let list = null;
+  for (const raw of esc(text).split("\n")) {
+    const line = raw.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+    const m = line.match(/^\s*[-•]\s+(.*)/);
+    if (m) { (list ??= []).push(`<li>${m[1]}</li>`); continue; }
+    if (list) { out.push(`<ul>${list.join("")}</ul>`); list = null; }
+    if (line.trim()) out.push(`<p>${line}</p>`);
+  }
+  if (list) out.push(`<ul>${list.join("")}</ul>`);
+  return out.join("");
+}
+
+function scrollDown() { msgs.scrollTop = msgs.scrollHeight; }
+
+function addMe(text) {
+  msgs.append(el(`<div class="row me"><div class="stack"><div class="line"><div class="bubble">${esc(text)}</div><span class="time">${now()}</span></div></div></div>`));
+  scrollDown();
+}
+
+function botRow() {
+  const row = el(`<div class="row bot"><div class="avatar desk sm">HD</div><div class="stack"><div class="sender">사내 헬프데스크</div></div></div>`);
+  msgs.append(row);
+  return row.querySelector(".stack");
+}
+
+// before: 말풍선 위에 붙일 것(접수 카드), after: 말풍선 아래에 붙일 것(규정 출처, 처리 과정)
+function addBot(html, before = [], after = []) {
+  const stack = botRow();
+  before.forEach((x) => x && stack.append(x));
+  if (html) stack.append(el(`<div class="line"><div class="bubble">${html}</div><span class="time">${now()}</span></div>`));
+  after.forEach((x) => x && stack.append(x));
+  scrollDown();
+  return stack;
+}
+
+// ---------- 도구 결과를 메신저 카드로 ----------
+function submitCard(o) {
+  const warns = (o.policy_warnings || []).map((w) => `<div class="warn">⚠ ${esc(w)}</div>`).join("");
+  const qty = o.quantity !== "" && o.quantity != null ? ` × ${esc(o.quantity)}` : "";
+  return el(`<div class="card">
+    <div class="card-head"><b>요청 접수 완료</b><span class="id">${esc(o.id)}</span></div>
+    <div class="card-body">
+      <div class="kv"><span>유형</span><span>${esc(o.type)}${o.urgent ? " · 긴급" : ""}</span></div>
+      <div class="kv"><span>품목</span><span>${esc(o.item || "-")}${qty}</span></div>
+      <div class="kv"><span>금액</span><span>${won(o.est_amount)}</span></div>
+      <div class="kv"><span>결재·처리</span><span>${esc(o.approver)}</span></div>
+      <div class="kv"><span>상태</span><span>${badge(o.status)}</span></div>
+      ${warns}
+    </div></div>`);
+}
+
+function listCard(rows) {
+  if (!Array.isArray(rows) || !rows.length) return null;
+  const shown = rows.slice(0, 5).map((r) => `<div class="list-row"><span><span class="id">${esc(r.id)}</span>${esc(r.item || r.type)}</span>${badge(r.status)}</div>`).join("");
+  const more = rows.length > 5 ? `<div class="more">외 ${rows.length - 5}건은 왼쪽 '내 요청'에서 볼 수 있어요</div>` : "";
+  return el(`<div class="card"><div class="card-head"><b>내 요청 ${rows.length}건</b></div><div class="card-body">${shown}${more}</div></div>`);
+}
+
+function cancelCard(o) {
+  if (!o.ok) return null;
+  return el(`<div class="card cancel"><div class="card-head"><b>요청 취소됨</b><span class="id">${esc(o.id)}</span></div></div>`);
+}
+
+function sourceChips(list) {
+  if (!Array.isArray(list) || !list.length) return null;
+  const box = el(`<div><div class="sources"></div></div>`);
+  list.forEach((a) => {
+    const chip = el(`<button class="source" aria-expanded="false">${esc(a.doc)} ${esc(a.article.split(" ")[0])}</button>`);
+    const text = el(`<div class="source-text" hidden><b>${esc(a.doc)} ${esc(a.article)}</b><br>${esc(a.text)}</div>`);
+    chip.onclick = () => { const open = text.hidden; text.hidden = !open; chip.setAttribute("aria-expanded", open); };
+    box.firstElementChild.append(chip); box.append(text);
+  });
+  return box;
+}
+
+function cardsFor(tools) {
+  const cards = [];
+  let policies = [];
+  // 접수·취소 전에 중복 확인용으로 조회한 목록은 사용자가 물은 게 아니라서 카드로 보여주지 않는다
+  const acted = tools.some((t) => t.name === "submit_request" || t.name === "cancel_request");
+  for (const t of tools) {
+    if (t.name === "submit_request" && t.output?.id) cards.push(submitCard(t.output));
+    if (t.name === "list_my_requests" && !acted) cards.push(listCard(t.output));
+    if (t.name === "cancel_request") cards.push(cancelCard(t.output));
+    if (t.name === "search_policy" && Array.isArray(t.output)) policies = policies.concat(t.output);
+  }
+  // 규정은 같은 조문이 여러 번 검색될 수 있어 한 번씩만
+  const seen = new Set();
+  policies = policies.filter((a) => { const k = a.doc + a.article; return !seen.has(k) && seen.add(k); });
+  return { cards: cards.filter(Boolean), sources: sourceChips(policies.slice(0, 3)) };
+}
+
+function traceToggle(tools) {
+  if (!tools.length) return null;
+  const wrap = el(`<div><button class="trace-btn">처리 과정 보기 · 도구 ${tools.length}회</button></div>`);
+  const body = el(`<div class="trace" hidden>${tools.map((t) =>
+    `<div><b>${esc(TOOL_NAMES[t.name] || t.name)}</b> <code>${esc(JSON.stringify(t.input))}</code></div>`).join("")}</div>`);
+  wrap.firstElementChild.onclick = () => { body.hidden = !body.hidden; scrollDown(); };
+  wrap.append(body);
+  return wrap;
+}
+
+// ---------- 왼쪽 목록 ----------
+async function loadRequests(highlight = []) {
+  const rows = await fetch(`/api/requests?user=${encodeURIComponent(user)}`).then((r) => r.json());
+  $("#reqCount").textContent = rows.length ? `${rows.length}건` : "";
+  $("#reqList").replaceChildren(...rows.map((r) => el(
+    `<div class="req ${highlight.includes(r.id) ? "new" : ""}"><div class="what"><div class="id">${esc(r.id)} · ${esc(r.type)}</div><div class="item">${esc(r.item || r.summary.replace(/^\S+\s+\S+,\s*/, ""))}</div></div>${badge(r.status)}</div>`)));
+}
+
+function setPreview(text) {
+  $("#lastPreview").textContent = text.replace(/\*\*/g, "").split("\n")[0];
+  $("#lastTime").textContent = now();
+}
+
+// ---------- 대화 ----------
+function greet() {
+  msgs.replaceChildren(el(`<div class="day"><span>${new Date().toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric", weekday: "long" })}</span></div>`));
+  addBot(render(`안녕하세요, **${user}**님. 사내 헬프데스크예요.\n- 구매·수리·경비정산 접수\n- 내 요청 현황 조회와 취소\n- 구매·경비·인사 규정 안내\n편하게 말씀해 주세요.`));
+  setPreview("무엇이든 편하게 말씀하세요");
+}
+
+async function send(text) {
+  text = text.trim();
+  if (!text || busy) return;
+  busy = true; sendBtn.disabled = true;
+  input.value = ""; autoGrow();
+  addMe(text); setPreview(text);
+  const typing = addBot("", [el(`<div class="bubble typing" aria-label="입력 중"><i></i><i></i><i></i></div>`)]);
+  try {
+    const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ user, text }) });
+    const data = await res.json();
+    typing.closest(".row").remove();
+    const tools = data.tools || [];
+    const { cards, sources } = cardsFor(tools);
+    addBot(render(data.answer || data.error || "응답이 비어 있어요."), cards, [sources, traceToggle(tools)]);
+    setPreview(data.answer || "");
+    const touched = tools.filter((t) => t.output?.id).map((t) => t.output.id);
+    if (tools.some((t) => t.name !== "search_policy")) loadRequests(touched);
+  } catch (e) {
+    typing.closest(".row").remove();
+    addBot(render("서버에 연결하지 못했어요. 서버가 켜져 있는지 확인해 주세요."));
+  } finally {
+    busy = false; sendBtn.disabled = false; input.focus();
+  }
+}
+
+function autoGrow() {
+  input.style.height = "auto";
+  input.style.height = Math.min(input.scrollHeight, 120) + "px";
+  input.style.overflowY = input.scrollHeight > 120 ? "auto" : "hidden";
+}
+
+let users = [];
+const menu = $("#userMenu");
+
+function openMenu(anchor) {
+  const item = (u) => {
+    const b = el(`<button role="menuitem" aria-current="${u.name === user}"><span class="avatar person xs">${esc(u.name.slice(1))}</span>
+      <span>${esc(u.name)}<br><span class="dept">${esc(deptLabel(u))}</span></span>${u.name === user ? '<span class="check">✓</span>' : ""}</button>`);
+    b.onclick = () => { closeMenu(); if (u.name !== user) switchUser(u); };
+    return b;
+  };
+  menu.replaceChildren(
+    el(`<div class="menu-title">직원으로 접속 (데모)</div>`), ...users.filter((u) => !u.role).map(item),
+    el(`<div class="menu-title">결재·처리 담당자로 접속</div>`), ...users.filter((u) => u.role).map(item));
+  const r = anchor.getBoundingClientRect();
+  menu.style.top = r.bottom + 6 + "px";
+  menu.style.left = Math.max(8, Math.min(r.left, innerWidth - 248)) + "px";
+  menu.hidden = false;
+}
+function closeMenu() { menu.hidden = true; }
+document.addEventListener("click", (e) => {
+  if (!menu.hidden && !menu.contains(e.target) && !e.target.closest("#whoBtn, #profileBtn")) closeMenu();
+  if (document.body.classList.contains("show-side") && !e.target.closest(".side, #reqBtn")) document.body.classList.remove("show-side");
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeMenu(); document.body.classList.remove("show-side"); } });
+$("#whoBtn").onclick = (e) => menu.hidden ? openMenu(e.currentTarget) : closeMenu();
+$("#profileBtn").onclick = (e) => menu.hidden ? openMenu(e.currentTarget) : closeMenu();
+$("#reqBtn").onclick = () => document.body.classList.toggle("show-side");
+
+const deptLabel = (u) => !u.role ? u.dept : u.role === u.dept ? `${u.dept} 담당자` : `${u.dept} ${u.role}`;
+
+async function switchUser(u) {
+  user = u.name; role = u.role;
+  try { sessionStorage.setItem("user", user); } catch {}
+  $("#meAvatar").textContent = $("#whoAvatar").textContent = user.slice(1);
+  $("#meName").textContent = $("#whoName").textContent = user;
+  $("#meDept").textContent = deptLabel(u);
+  for (const s of ["#chips", "#composer", "#reqBtn", ".section-title", "#reqList"]) $(s).hidden = !!role;
+  $("#dashBtn").hidden = !role;
+  $("#roomTitle").textContent = role ? "결재함" : "사내 헬프데스크";
+  $("#roomSub").textContent = role ? `${deptLabel(u)} 앞으로 온 요청` : "총무 요청 · 규정 문의 · 보통 10초 안팎에 답해요";
+  $("#resetBtn").textContent = role ? "새로고침" : "새 대화";
+  if (role) return loadInbox();
+  await post("/api/reset", {});
+  greet(); loadRequests(); checkNotices();
+}
+
+const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ user, ...body }) }).then((r) => r.json());
+
+// ---------- 결재함 ----------
+async function loadInbox() {
+  const me = user;
+  let rows;
+  try { rows = await fetch(`/api/inbox?user=${encodeURIComponent(me)}`).then((r) => r.json()); }
+  catch { msgs.replaceChildren(el(`<div class="empty">결재함을 불러오지 못했어요. 서버가 켜져 있는지 확인해 주세요.</div>`)); return; }
+  if (me !== user) return;
+  msgs.replaceChildren(...(rows.length ? rows.map(todoCard) : [el(`<div class="empty">처리할 요청이 없어요</div>`)]));
+  msgs.scrollTop = 0;
+  setPreview(`처리할 요청 ${rows.length}건`);
+}
+
+function todoCard(r) {
+  const verb = { "결재 대기": "승인", "정산 대기": "정산 완료" }[r.status] || "처리 완료";
+  const urgent = ["TRUE", "1"].includes(String(r.urgent).toUpperCase());
+  const qty = r.quantity ? ` × ${esc(r.quantity)}` : "";
+  const card = el(`<article class="todo">
+    <div class="todo-top"><span>${esc(r.id)} · ${esc(r.dept)} ${esc(r.sender)} · ${esc(r.received_at.slice(0, 10))} · ${esc(r.channel)} 접수</span>${badge(r.status)}</div>
+    <h3><span>${urgent ? '<span class="urgent">긴급</span> ' : ""}${esc(r.item || r.type)}${qty}</span><span>${r.est_amount == null ? (r.needs_amount ? "금액 미정" : "") : won(r.est_amount)}</span></h3>
+    <p>${esc(r.summary)}</p>
+    ${r.policy_warnings.map((w) => `<div class="warn">⚠ ${esc(w)}</div>`).join("")}
+    <form>
+      ${r.needs_amount ? '<input name="amount" inputmode="numeric" placeholder="확인한 금액(원)" aria-label="확인한 금액(원)">' : ""}
+      <input name="reason" placeholder="의견 (반려할 때 필수)" aria-label="의견" maxlength="300">
+      <button type="button" class="no">반려</button><button type="submit" class="ok">${verb}</button>
+      <div class="err" role="alert" hidden></div>
+    </form></article>`);
+  const form = card.querySelector("form"), err = card.querySelector(".err");
+  const act = async (approve) => {
+    const buttons = form.querySelectorAll("button");
+    buttons.forEach((b) => b.disabled = true);
+    const digits = (form.amount?.value || "").replace(/[,\s원]/g, "");
+    let res;
+    try {
+      res = await post("/api/decide", { id: r.id, approve, reason: form.reason.value, amount: /^\d+$/.test(digits) ? Number(digits) : null });
+    } catch { res = { ok: false, reason: "서버에 연결하지 못했어요." }; }
+    if (res.ok) {
+      card.replaceWith(el(`<div class="todo done"><span>${esc(r.id)} ${esc(r.item || r.type)}</span><b>${esc(res.result)}</b></div>`));
+      setPreview(`처리할 요청 ${msgs.querySelectorAll("article.todo").length}건`);
+    } else {
+      err.textContent = res.reason || res.error; err.hidden = false;
+      buttons.forEach((b) => b.disabled = false);
+    }
+  };
+  form.onsubmit = (e) => { e.preventDefault(); act(true); };
+  card.querySelector(".no").onclick = () => act(false);
+  return card;
+}
+
+// ---------- 결재 결과 알림 ----------
+let checking = false;
+async function checkNotices() {
+  if (role || busy || checking || !user) return;
+  checking = true;
+  const me = user;
+  try {
+    const list = await fetch(`/api/notices?user=${encodeURIComponent(me)}`).then((r) => r.json());
+    if (me !== user || !list.length) return;
+    for (const d of list) {
+      const name = d.item || d.type;
+      const text = `**${name}** (${d.request_id}) 요청이 ${d.result.includes("전달") ? `**${d.result}**됐어요.` : `**${d.result}** 상태가 됐어요.`}`;
+      addBot(render(text), [el(`<div class="card"><div class="card-head"><b>결재 알림</b><span class="id">${esc(d.request_id)}</span></div><div class="card-body">
+        <div class="kv"><span>결과</span><span>${d.result.includes("전달") ? esc(d.result) : badge(d.result)}</span></div>
+        <div class="kv"><span>담당자</span><span>${esc(d.decided_by)} (${esc(d.role)})</span></div>
+        ${d.amount ? `<div class="kv"><span>확인 금액</span><span>${won(d.amount)}</span></div>` : ""}
+        ${d.reason ? `<div class="kv"><span>의견</span><span>${esc(d.reason)}</span></div>` : ""}</div></div>`)]);
+      setPreview(text);
+    }
+    await post("/api/seen", { ns: list.map((d) => d.n) });
+    loadRequests(list.map((d) => d.request_id));
+  } catch { /* 서버가 잠시 꺼져 있으면 다음 주기에 다시 확인한다 */ }
+  finally { checking = false; }
+}
+setInterval(checkNotices, 4000);
+
+$("#composer").addEventListener("submit", (e) => { e.preventDefault(); send(input.value); });
+input.addEventListener("input", autoGrow);
+input.addEventListener("keydown", (e) => {
+  // 한글 조합 중 Enter는 글자 확정이므로 보내지 않는다
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); send(input.value); }
+});
+$("#resetBtn").onclick = () => switchUser(users.find((u) => u.name === user));
+$("#chips").append(...CHIPS.map((c) => { const b = el(`<button class="chip" type="button">${esc(c)}</button>`); b.onclick = () => send(c); return b; }));
+
+(async () => {
+  users = await fetch("/api/users").then((r) => r.json());
+  let last = null;
+  try { last = sessionStorage.getItem("user"); } catch {}
+  await switchUser(users.find((u) => u.name === last) || users[0]);
+  input.focus();
+})();
+</script>
+</body>
+</html>

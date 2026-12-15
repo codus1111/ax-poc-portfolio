@@ -1,0 +1,217 @@
+{
+  "id": "IVC9p6CJvKaEYIP9",
+  "name": "PoC1 요청 접수 자동화",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "a1000000-0000-4000-8000-000000000001",
+      "name": "실행",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fileSelector": "/data/requests.jsonl",
+        "options": {}
+      },
+      "id": "a1000000-0000-4000-8000-000000000002",
+      "name": "요청 메일 읽기",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// JSONL 한 줄 = 메일 한 건\nconst buf = await this.helpers.getBinaryDataBuffer(0, 'data');\nreturn buf.toString('utf8')\n  .split('\\n')\n  .filter(line => line.trim())\n  .map(line => ({ json: JSON.parse(line) }));"
+      },
+      "id": "a1000000-0000-4000-8000-000000000003",
+      "name": "메일 분리",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2026-10-21"
+            },
+            {
+              "name": "anthropic-beta",
+              "value": "server-side-fallback-2026-07-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  model: 'claude-opus-5-5',\n  max_tokens: 4000,\n  fallbacks: 'default',\n  output_config: {\n    effort: 'low',\n    format: {\n      type: 'json_schema',\n      schema: {\n        type: 'object',\n        properties: {\n          type: { type: 'string', enum: ['구매', '수리', '경비정산', '문의', '취소·기타'] },\n          item: { type: ['string', 'null'] },\n          quantity: { type: ['integer', 'null'] },\n          est_amount: { type: ['integer', 'null'] },\n          urgent: { type: 'boolean' },\n          summary: { type: 'string' }\n        },\n        required: ['type', 'item', 'quantity', 'est_amount', 'urgent', 'summary'],\n        additionalProperties: false\n      }\n    }\n  },\n  system: '너는 한빛상사 총무팀의 사내 요청 접수 담당이다. 메일 한 건을 읽고 다음을 추출한다.\\n- type: 구매(비품·장비 구입), 수리(고장·점검), 경비정산(이미 쓴 비용 정산), 문의(규정·절차 질문), 취소·기타(이전 요청의 취소·변경, 또는 위 네 가지에 맞지 않는 요청) 중 하나. 새 요청이 아니라 이전 요청을 취소하거나 바꾸는 메일이면 품목이 적혀 있어도 취소·기타로 분류한다\\n- item: 품목, 장비, 경비 항목명. 메일에 적힌 이름을 그대로 쓰고 조사는 뺀다. 문의면 null\\n- quantity: 구매 수량. 구매가 아니거나 없으면 null\\n- est_amount: 메일에 적힌 금액(원, 정수). \"3만원\"은 30000. 금액이 없으면 추측하지 말고 null\\n- urgent: 오늘, 내일, 급함 등 기한 압박이 있으면 true\\n- summary: 담당자가 볼 한 줄 요약',\n  messages: [{ role: 'user', content: '제목: ' + $json.subject + '\\n\\n' + $json.body }]\n}) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 5
+            }
+          }
+        }
+      },
+      "id": "a1000000-0000-4000-8000-000000000004",
+      "name": "Claude 분류·추출",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        656,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "jrjbPw4G72Sa5qAZ",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 구매규정 제2조 결재 한도\nfunction approver(x) {\n  if (x.type === '구매') {\n    if (x.est_amount == null) return '팀장 (금액 확인 필요)';\n    if (x.est_amount < 500000) return '팀장';\n    if (x.est_amount < 2000000) return '본부장';\n    return '대표이사';\n  }\n  if (x.type === '경비정산') return '재무팀';\n  if (x.type === '수리') return '총무팀';\n  if (x.type === '취소·기타') return '수동 확인';\n  return '자동응답 (PoC3)';\n}\n\nconst reqs = $('메일 분리').all();\nreturn $input.all().map((it, i) => {\n  const r = reqs[i].json;\n  const res = it.json;\n  let x = {};\n  let error = '';\n  if (res.stop_reason === 'refusal') {\n    error = 'refusal';\n  } else {\n    const text = (res.content || []).find(b => b.type === 'text');\n    try { x = JSON.parse(text.text); } catch (e) { error = 'parse_error'; }\n  }\n  return { json: {\n    id: r.id,\n    received_at: r.received_at,\n    dept: r.dept,\n    sender: r.sender,\n    type: x.type ?? '',\n    item: x.item ?? '',\n    quantity: x.quantity ?? '',\n    est_amount: x.est_amount ?? '',\n    urgent: x.urgent ?? '',\n    approver: error ? '수동 확인' : approver(x),\n    summary: x.summary ?? '',\n    error,\n    input_tokens: res.usage?.input_tokens ?? '',\n    output_tokens: res.usage?.output_tokens ?? '',\n  } };\n});"
+      },
+      "id": "a1000000-0000-4000-8000-000000000005",
+      "name": "결재자 지정",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "a1000000-0000-4000-8000-000000000006",
+      "name": "CSV 변환",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1104,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "/output/results.csv",
+        "options": {}
+      },
+      "id": "a1000000-0000-4000-8000-000000000007",
+      "name": "결과 저장",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        1328,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "실행": {
+      "main": [
+        [
+          {
+            "node": "요청 메일 읽기",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "요청 메일 읽기": {
+      "main": [
+        [
+          {
+            "node": "메일 분리",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "메일 분리": {
+      "main": [
+        [
+          {
+            "node": "Claude 분류·추출",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude 분류·추출": {
+      "main": [
+        [
+          {
+            "node": "결재자 지정",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "결재자 지정": {
+      "main": [
+        [
+          {
+            "node": "CSV 변환",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CSV 변환": {
+      "main": [
+        [
+          {
+            "node": "결과 저장",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "meta": null,
+  "nodeGroups": [],
+  "pinData": {},
+  "versionCounter": 3,
+  "triggerCount": 0,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
+}

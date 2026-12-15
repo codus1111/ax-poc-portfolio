@@ -1,0 +1,71 @@
+﻿id,set,type,dept,item,quantity,est_amount,urgent,note
+REQ-001,easy,수리,마케팅팀,탕비실 정수기,,,False,
+REQ-002,easy,수리,물류팀,복합기,,,False,
+REQ-003,easy,구매,재무팀,사무용 의자,2,560000,False,
+REQ-004,easy,구매,개발팀,노트북,1,1650000,False,
+REQ-005,easy,구매,재무팀,화이트보드 마커,20,30000,False,
+REQ-006,easy,문의,인사팀,,,,False,
+REQ-007,easy,수리,인사팀,복합기,,,False,
+REQ-008,easy,구매,영업팀,모니터,2,,False,
+REQ-009,easy,수리,개발팀,탕비실 정수기,,,False,
+REQ-010,easy,구매,재무팀,무선 마우스,5,,False,
+REQ-011,easy,수리,개발팀,복합기,,,False,
+REQ-012,easy,수리,개발팀,탕비실 정수기,,,False,
+REQ-013,easy,구매,개발팀,토너 카트리지,3,,False,
+REQ-014,easy,구매,마케팅팀,토너 카트리지,3,,False,
+REQ-015,easy,경비정산,영업팀,고객사 미팅 식대,,84000,True,
+REQ-016,easy,경비정산,개발팀,고객사 미팅 식대,,84000,False,
+REQ-017,easy,구매,인사팀,사무용 의자,2,560000,True,
+REQ-018,easy,수리,영업팀,3층 에어컨,,,True,
+REQ-019,easy,경비정산,마케팅팀,세미나 참가비,,150000,True,
+REQ-020,easy,구매,개발팀,토너 카트리지,3,270000,False,
+REQ-021,easy,문의,인사팀,,,,False,
+REQ-022,easy,구매,물류팀,토너 카트리지,3,270000,False,
+REQ-023,easy,경비정산,물류팀,출장 KTX 왕복,,119600,True,
+REQ-024,easy,문의,영업팀,,,,False,
+REQ-025,easy,경비정산,물류팀,출장 KTX 왕복,,119600,True,
+REQ-026,easy,수리,개발팀,출입 카드 리더기,,,False,
+REQ-027,easy,수리,영업팀,복합기,,,True,
+REQ-028,easy,수리,영업팀,복합기,,,False,
+REQ-029,easy,수리,마케팅팀,회의실 프로젝터,,,False,
+REQ-030,easy,문의,재무팀,,,,False,
+REQ-031,easy,문의,마케팅팀,,,,False,
+REQ-032,easy,경비정산,영업팀,출장 KTX 왕복,,119600,False,
+REQ-033,easy,경비정산,개발팀,세미나 참가비,,150000,False,
+REQ-034,easy,문의,영업팀,,,,False,
+REQ-035,easy,구매,개발팀,화이트보드 마커,20,,False,
+REQ-036,easy,문의,재무팀,,,,False,
+REQ-037,easy,문의,영업팀,,,,False,
+REQ-038,easy,구매,개발팀,사무용 의자,2,560000,False,
+REQ-039,easy,수리,개발팀,복합기,,,True,
+REQ-040,easy,경비정산,인사팀,고객사 미팅 식대,,84000,False,
+REQ-041,easy,구매,물류팀,모니터,2,480000,False,
+REQ-042,easy,경비정산,영업팀,택시비,,23500,True,
+REQ-043,easy,구매,마케팅팀,토너 카트리지,3,,True,
+REQ-044,easy,구매,재무팀,노트북,1,,True,
+REQ-045,easy,구매,개발팀,화이트보드 마커,20,30000,False,
+REQ-046,easy,구매,재무팀,A4 용지,10,,False,
+REQ-047,easy,구매,마케팅팀,모니터,2,480000,False,
+REQ-048,easy,구매,인사팀,사무용 의자,2,560000,False,
+REQ-049,easy,구매,영업팀,무선 마우스,5,,True,
+REQ-050,easy,경비정산,개발팀,택시비,,23500,False,
+REQ-051,hard,구매,영업팀,토너,3,,True,"오타·구어체, 금액 없음"
+REQ-052,hard,구매,물류팀,A4,1,25000,False,"단위가 '한 박스', 금액이 한글 혼용"
+REQ-053,hard,구매,마케팅팀,태블릿,1,1200000,False,금액을 한글로 표기
+REQ-054,hard,구매,영업팀,무선 마우스,4,100000,False,"단가만 적힘, 결재에는 총액 필요"
+REQ-055,hard,수리,개발팀,회의실 프로젝터,,,False,수리와 구매가 섞인 표현
+REQ-056,hard,구매,개발팀,노트북,1,1650000,False,'느려요'가 있지만 수리가 아니라 교체 구매
+REQ-057,hard,경비정산,영업팀,택시비,,18700,False,정상 경비정산
+REQ-058,hard,경비정산,물류팀,멀티탭,,12000,False,물건이지만 이미 산 것이라 구매가 아니라 정산
+REQ-059,hard,문의,개발팀,,,,False,구매처럼 보이지만 규정 질문
+REQ-060,hard,문의,인사팀,,,,True,긴급한 문의
+REQ-061,hard,구매,개발팀,Monitor arm,2,90000,True,"영어 혼용, ASAP"
+REQ-062,hard,수리,재무팀,3층 에어컨,,,True,긴급 표현이 '빨리'
+REQ-063,hard,구매,마케팅팀,화이트보드 마커,30,45000,False,"전달 메일, 서명·고지문 잡음"
+REQ-064,hard,구매,인사팀,사무용 의자,1,300000,False,"금액이 범위, 결재에는 상한 기준"
+REQ-065,hard,취소·기타,영업팀,모니터,,,False,"취소 요청, 4개 유형 어디에도 안 맞음"
+REQ-066,hard,수리,영업팀,출입문,,,False,장비명이 불명확
+REQ-067,hard,경비정산,영업팀,식사,,210000,False,규정상 1인당 한도 검토 필요
+REQ-068,hard,구매,재무팀,노트북,20,30000000,False,"고액, 대표이사 결재"
+REQ-069,hard,경비정산,물류팀,KTX,,119600,True,마감 압박
+REQ-070,hard,구매,마케팅팀,볼펜,12,10000,False,"'한 다스'=12, 금액 상한 표현"

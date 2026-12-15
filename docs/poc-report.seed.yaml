@@ -1,0 +1,51 @@
+# 우로보로스 Seed (Path B, seed-architect 지침으로 작성). 변경하지 않는 기준 문서다.
+goal: "PoC 보고서: 가상 회사 한빛상사의 사내 요청 접수 자동화(PoC①)와 사내 헬프데스크 에이전트를, AX·자동화 직무 채용 담당자가 읽고 문제 정의부터 상용화 판단까지 따라갈 수 있는 한국어 문서로 만든다."
+constraints:
+  - "순서는 배경, 목표, 범위, KPI, 결과, 상용화 판단이다."
+  - "특정 회사 한 곳이 아니라 여러 회사의 AX·자동화 공고에 쓸 수 있어야 한다."
+  - "한빛상사는 가상 회사이고 메일 70건은 직접 만든 테스트 데이터라고 첫 화면에 밝힌다."
+  - "수치는 저장소의 결과 파일이나 스크립트로 다시 확인할 수 있는 값만 쓴다."
+  - "업무 시간 절감은 실측이 아니라 추정이라고 쓰고 계산식과 가정을 함께 적는다."
+  - "v1 자동 채점 29/30이 기준을 조인 뒤 23/30이 된 과정을 숨기지 않는다."
+  - "API 키나 개인정보를 넣지 않는다."
+assumptions:
+  - "독자는 채용 담당자와 실무 면접관이며 5분 안에 훑는다."
+  - "형식은 A4로 인쇄되는 HTML과 PDF이고 분량은 4쪽 안팎이다."
+  - "PoC 시작 전에 목표 수치를 정한 기록이 없으므로 목표 달성률로 쓰지 않는다."
+  - "PoC②와 PoC③의 문서 RAG는 아직 만들지 않았으므로 후속 범위로만 적는다."
+acceptance_criteria:
+  - description: "첫 쪽만 읽어도 푼 문제, 핵심 결과, 상용화 판단, 가상 데이터라는 사실을 알 수 있다."
+    verify: "NONE"
+    artifacts: ["docs/poc-report.html", "docs/poc-report.pdf"]
+  - description: "배경, 목표, 범위, KPI, 결과, 상용화 판단이 이 순서로 모두 있다."
+    verify: "python -c \"import re;s=open('docs/poc-report.html',encoding='utf-8').read();h=' '.join(re.findall(r'<h2[^>]*>(.*?)</h2>',s));p=[h.index(x) for x in ['배경','목표','범위','KPI','결과','상용화']];assert p==sorted(p);print('SECTIONS OK')\""
+    expect: "SECTIONS OK"
+  - description: "보고서의 정확도, 비용, 절감 수치가 저장된 결과에서 다시 계산한 값과 같다."
+    verify: "python scripts/check_report.py"
+    artifacts: ["scripts/check_report.py"]
+    expect: "REPORT NUMBERS OK"
+  - description: "추정치, 작은 표본, 같은 시나리오로 고친 뒤 다시 잰 점수라는 한계가 해당 수치 가까이에 적혀 있다."
+    verify: "NONE"
+  - description: "상용화 판단이 진행 여부와 그 조건을 분명히 말하고, 조건마다 확인 방법이 있다."
+    verify: "NONE"
+ontology_schema:
+  name: "PocReport"
+  description: "PoC 한 건의 문제, 측정값, 판단"
+  fields:
+    - {name: problem, type: string, description: "As-Is 업무와 가정값"}
+    - {name: scope, type: object, description: "포함한 것, 제외한 것, 후속 범위"}
+    - {name: metrics, type: array, description: "지표 이름, 값, 표본, 출처, 실측 또는 추정 구분"}
+    - {name: iterations, type: array, description: "버전별 문제, 바꾼 것, 점수"}
+    - {name: decision, type: object, description: "상용화 판단과 조건, 확인 방법"}
+evaluation_principles:
+  - {name: honesty, description: "실측, 추정, 가정을 구분한다", weight: 0.4}
+  - {name: traceability, description: "모든 수치에 출처가 있다", weight: 0.3}
+  - {name: readability, description: "채용 담당자가 전문 용어 없이 이해한다", weight: 0.3}
+exit_conditions:
+  - {name: done, description: "모든 인수 기준이 충족됨", criteria: "verify 명령이 통과하고 PDF를 눈으로 확인함"}
+metadata:
+  project_type: brownfield
+  context_references:
+    - {path: "README.md", role: primary}
+    - {path: "data/company.md", role: reference}
+    - {path: "output/", role: reference}
