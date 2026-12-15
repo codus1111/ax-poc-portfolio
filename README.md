@@ -56,6 +56,12 @@ http://localhost:8600/dashboard 에서 업무 시간 절감 추정, 사람 확�
 
 고칠 때 보지 않은 질문으로 다시 시험합니다. 질문 20개와 기대하는 답은 규정 문서와 기능 설명만 받은 별도의 Claude가 직원 성격 7가지로 썼고(`data/blind_questions.txt`), 답을 보기 전에 커밋했습니다. 커밋하지 않은 변경이 있으면 실행되지 않습니다.
 
+**결과: 19/20** (2026-12-15, 프롬프트 v2 그대로 1회, $0.62, [답변과 판정](output/blind_eval_v2.csv))
+
+- 틀린 1건은 식대 정산입니다. 1인당 한도 초과는 알렸지만, 참석자 명단을 내야 한다는 안내(경비규정 제2조)를 빠뜨렸습니다.
+- 판정은 Claude가 한 1차 채점이고 사람이 아직 확인하지 않았습니다. 질문 작성, 답변, 채점을 모두 Claude가 했으므로 사람이 쓴 질문보다 점수가 높게 나올 수 있습니다.
+- 질문마다 한 번 묻고 끝나서 여러 번 주고받는 대화는 확인하지 못했습니다.
+
 ```powershell
 .\.venv\Scripts\python.exe scripts/blind_eval.py run v2     # 질문당 약 $0.03
 .\.venv\Scripts\python.exe scripts/blind_eval.py score v2   # 판정을 채운 뒤
