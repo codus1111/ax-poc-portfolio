@@ -52,6 +52,15 @@ http://localhost:8600/dashboard 에서 업무 시간 절감 추정, 사람 확�
 .\.venv\Scripts\python.exe scripts/evaluate_agent.py   # 1회 약 $0.9
 ```
 
+### 처음 보는 질문 평가
+
+고칠 때 보지 않은 질문으로 다시 시험합니다. 질문과 기대하는 답은 사람이 먼저 써서 커밋하고(`data/blind_questions.txt`), 답변도 사람이 O/X로 채점합니다. 커밋하지 않은 변경이 있으면 실행되지 않습니다.
+
+```powershell
+.\.venv\Scripts\python.exe scripts/blind_eval.py run v2     # 질문당 약 $0.03
+.\.venv\Scripts\python.exe scripts/blind_eval.py score v2   # 판정을 채운 뒤
+```
+
 ## 폴더 구조
 
 ```
@@ -64,6 +73,7 @@ scripts/
   gen_requests.py   테스트 데이터 생성기 (seed 고정)
   evaluate.py       PoC① 결과를 정답과 비교해 정확도 계산
   evaluate_agent.py 헬프데스크 에이전트를 대화 시나리오로 채점
+  blind_eval.py     처음 보는 질문으로 시험하고 채점표 생성
   check_report.py   보고서 수치를 저장된 결과와 대조
 docs/
   poc-report.html   PoC 보고서 (같은 이름의 PDF는 인쇄본)
